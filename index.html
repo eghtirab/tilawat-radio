@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#141122">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; connect-src https://cdn-globecast.akamaized.net https://service.webvideocore.net https://cdnvideo.webvideocore.net https://jrtv-live.ercdn.net https://live.kwikmotion.com; style-src 'self'; font-src 'self' data:; img-src 'self'; media-src blob: data: https://uk5.internet-radio.com https://backup.qurango.net https://qurango.net https://cdn.mp3quran.net https://quran-radio.org:8080 https://d1.islamhouse.com https://cdn-globecast.akamaized.net https://service.webvideocore.net https://cdnvideo.webvideocore.net https://jrtv-live.ercdn.net https://live.kwikmotion.com; base-uri 'none'; form-action 'none'">
-<title>إذاعة التلاوات</title><link rel="stylesheet" href="font-regular.css"><link rel="stylesheet" href="font-bold.css"><link rel="stylesheet" href="style.css"><script defer src="data.js"></script><script defer src="https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.light.min.js" integrity="sha384-/BeMujhYypqhHfF/9NoUd/mu4azOqthJxhAorPzxz/v+J/NBslwnsuXAKDjKNGMv" crossorigin="anonymous"></script><script defer src="app.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; worker-src blob:; connect-src https://cdn-globecast.akamaized.net https://service.webvideocore.net https://cdnvideo.webvideocore.net https://jrtv-live.ercdn.net https://live.kwikmotion.com; style-src 'self'; font-src 'self' data:; img-src 'self'; media-src blob: data: https://uk5.internet-radio.com https://backup.qurango.net https://qurango.net https://cdn.mp3quran.net https://quran-radio.org:8080 https://d1.islamhouse.com https://cdn-globecast.akamaized.net https://service.webvideocore.net https://cdnvideo.webvideocore.net https://jrtv-live.ercdn.net https://live.kwikmotion.com; base-uri 'none'; form-action 'none'">
+<title>إذاعة التلاوات</title><link rel="stylesheet" href="font-regular.css"><link rel="stylesheet" href="font-bold.css"><link rel="stylesheet" href="style.css?v=2"><script defer src="data.js"></script><script defer src="https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.light.min.js" integrity="sha384-/BeMujhYypqhHfF/9NoUd/mu4azOqthJxhAorPzxz/v+J/NBslwnsuXAKDjKNGMv" crossorigin="anonymous"></script><script defer src="app.js?v=2"></script>
 </head><body>
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
 <symbol id="i-logo" viewBox="0 0 24 24"><path d="m12 1 4 4h3v3l4 4-4 4v3h-3l-4 4-4-4H5v-3l-4-4 4-4V5h3z"/><path d="M12 15c-2-2-4-2-5-2V9c2-.2 4 0 5 2 1-2 3-2.2 5-2v4c-1 0-3 0-5 2zm0-4v4"/></symbol>
@@ -25,12 +25,12 @@
 </div>
 <div id="player" hidden role="dialog" aria-modal="true" aria-label="المشغّل"><div class="player-inner">
  <div class="player-top"><button id="collapse" class="icon-btn" aria-label="طيّ المشغّل"><svg class="ico"><use href="#i-down"/></svg></button><span id="mode"></span><button id="playfav" class="icon-btn"></button></div>
- <div id="video-slot" hidden></div><div class="record-art" id="record-art"><img src="ornament.svg" alt=""></div>
+ <div id="video-slot" hidden><video id="audio" preload="auto" playsinline disablepictureinpicture disableremoteplayback aria-label="صورة البث المباشر"></video></div><div class="record-art" id="record-art"><img src="ornament.svg" alt=""></div>
  <p class="eyebrow" id="p-name"></p><h1 id="p-title"></h1><p id="p-state" aria-live="polite"></p>
  <div id="progress" hidden><input id="seek" type="range" min="0" max="0" value="0" aria-label="موضع التشغيل"><div><span id="elapsed">0:00</span><span id="duration">0:00</span></div></div>
  <div class="controls" dir="ltr"><button id="prev" class="icon-btn" aria-label="السابق"><svg class="ico flip"><use href="#i-next"/></svg></button><button id="play" class="round large"></button><button id="next" class="icon-btn" aria-label="التالي"><svg class="ico"><use href="#i-next"/></svg></button></div>
  <button class="soft" id="sleep"><svg class="ico"><use href="#i-clock"/></svg><span>مؤقّت النوم</span></button>
 </div></div>
 <div id="shade" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"><button class="icon-btn sheet-close" id="sheet-close" aria-label="إغلاق"><svg class="ico"><use href="#i-down"/></svg></button><h2 id="sheet-title"></h2><div id="sheet-content"></div></div></div>
-<div id="toast" role="status" hidden></div><div id="media-parking" aria-hidden="true"><video id="audio" preload="none" playsinline disablepictureinpicture disableremoteplayback aria-label="صورة البث المباشر"></video></div>
+<div id="toast" role="status" hidden></div>
 </body></html>
