@@ -26,7 +26,7 @@ function go(p){page=p;profile=null;query='';nav();draw();main.scrollTop=0}
 const topicFilters=[['all','الكل'],['tafsir','تفسير'],['tajwid','تجويد']];
 function resumeCard(){const latest=get(last?.key||recent[0]||'');return latest?`<button class="resume" id="resume"><span class="art">${ico('play')}</span><span><small>آخر ما استمعت إليه</small><b>${esc(latest.title)}</b></span><span class="resume-tail">${esc(latest.live?'البثّ الآن':last?.at>2?'تابع من '+fmt(last.at):'استمع مجدّدًا')}</span></button>`:''}
 function draw(){
- if(page==='radio')content.innerHTML=`<section class="hero"><img src="ornament.svg" alt=""><div class="hero-copy"><p class="eyebrow"><i class="dot"></i>بثّ مباشر من مكة</p><h1>الحرم المكي</h1><p>تابع البثّ المباشر من المسجد الحرام بالصوت والصورة.</p><button id="feature" class="gold">${ico('play')}شاهد البثّ</button></div></section>${resumeCard()}${title('تصفّح المحطّات')}${search('ابحث عن قارئ أو إذاعة')}<div class="chips" aria-label="أقسام البث">${filters.map(([k,v])=>`<button class="chip" data-filter="${k}" aria-pressed="${filter===k}">${v}</button>`).join('')}</div><div id="results"></div>`;
+ if(page==='radio')content.innerHTML=`<section class="hero"><img src="ornament.svg" alt=""><div class="hero-copy"><p class="eyebrow"><i class="dot"></i>بثّ مباشر من مكة</p><h1>الحرم المكي</h1><p>تابع البثّ المباشر من المسجد الحرام بالصوت والصورة.</p><button id="feature" class="gold">${ico('play')}شاهد البثّ</button></div></section><button id="installBtn" class="install-btn" hidden>${ico('download')}<span>تثبيت التطبيق</span><small>على الشاشة الرئيسية</small></button>${resumeCard()}${title('تصفّح المحطّات')}${search('ابحث عن قارئ أو إذاعة')}<div class="chips" aria-label="أقسام البث">${filters.map(([k,v])=>`<button class="chip" data-filter="${k}" aria-pressed="${filter===k}">${v}</button>`).join('')}</div><div id="results"></div>`;
  if(page==='library'){
   const r=reciters.get(profile);
   const modes=`<div class="chips library-modes" aria-label="أقسام المكتبة"><button class="chip" data-library="surahs" aria-pressed="${libraryMode==='surahs'}">التلاوات</button><button class="chip" data-library="lessons" aria-pressed="${libraryMode==='lessons'}">دروس مسجّلة</button></div>`;
@@ -34,7 +34,7 @@ function draw(){
  }
  if(page==='fav'||page==='history')content.innerHTML=`<div class="page-intro"><p class="eyebrow">مكتبتي</p><h1>${page==='fav'?'المفضّلة':'استمعت مؤخرًا'}</h1></div>${title(page==='fav'?'ما حفظتَه':'آخر الاختيارات')}<div id="results"></div>`;
  if($('search'))$('search').addEventListener('input',e=>{query=e.target.value;results()});
- results();
+ results();refreshInstallBtn();
 }
 function filterStation(s){switch(filter){case 'featured':return s.featured;case 'fam':return s.fam;case 'new':return s.new;case 'taj':return s.sub==='مجوّد';case 'read':return /رواية|الأصبهاني/.test(s.sub);case 'gen':return s.cat==='general';case 'lesson':return s.cat===filter;default:return true}}
 function card(key,label,sub,icon,newTag=false,prof=false){const isFav=favs.has(key);return `<article class="card${current&&current.key===key?' current':''}"><button class="card-main" ${prof?'data-profile':'data-play'}="${key}"><span class="art">${ico(icon)}</span><b>${esc(label)}</b><small>${esc(sub)}</small></button>${newTag?'<span class="new">جديد</span>':''}${prof?'':`<button class="icon-btn fav" data-fav="${key}" aria-label="المفضّلة: ${esc(label)}" aria-pressed="${isFav}">${ico('heart')}</button>`}</article>`}
@@ -51,7 +51,7 @@ function results(){let rows=[], html='';
 }
 function toggleFav(key){if(!get(key))return;if(favs.has(key)){favs.delete(key);say('أُزيلت من المفضّلة')}else{favs.add(key);say('حُفظت في المفضّلة')}save('favs',[...favs]);if(page==='fav')results();else document.querySelectorAll('[data-fav]').forEach(b=>{if(b.dataset.fav===key)b.setAttribute('aria-pressed',favs.has(key))});paint()}
 const status={idle:'',loading:'جارٍ الاتصال…',buffer:'جارٍ التحميل…',retry:'إعادة الاتصال…',playing:'قيد التشغيل',paused:'متوقّف مؤقتًا',error:'تعذّر التشغيل. اضغط لإعادة المحاولة.',ended:'انتهى التشغيل'};
-function say(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2300)}
+function say(t,ms){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,ms||2300)}
 function paint(){if(!current)return;const playing=phase==='playing', active=wanted&&phase!=='ended'&&phase!=='error';
  const message=phase==='playing'&&current.live?'بثّ مباشر · الآن':status[phase];
  $('mini').hidden=false;$('mini-title').textContent=current.title;$('mini-state').textContent=message;
@@ -127,12 +127,13 @@ function setTimer(m){clearInterval(timer);timerEnd=m?Date.now()+m*60000:0;if(m)t
 for(const id of ['play','mini-play'])$(id).addEventListener('click',toggle);
 $('playfav').onclick=()=>current&&toggleFav(current.key);$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('expand').onclick=showPlayer;$('collapse').onclick=hidePlayer;$('sheet-close').onclick=closeSheet;
-$('shade').onclick=e=>{if(e.target===$('shade'))closeSheet();const b=e.target.closest('[data-timer]');if(b)setTimer(Number(b.dataset.timer))};
+$('shade').onclick=e=>{if(e.target===$('shade'))closeSheet();const b=e.target.closest('[data-timer]');if(b)setTimer(Number(b.dataset.timer));const c=e.target.closest('[data-install-copy]');if(c)copyInstallLink(c);const x=e.target.closest('[data-install-close]');if(x){closeSheet();if(x.dataset.installClose)say(x.dataset.installClose,6500)}};
 $('sleep').onclick=()=>sheet('مؤقّت النوم','<p>أوقف التشغيل تلقائيًا بعد مدّة تختارها.</p><div class="timer-buttons">'+[15,30,45,60,90].map(m=>`<button class="soft" data-timer="${m}">${num(m)} دقيقة</button>`).join('')+'<button class="soft" data-timer="0">بدون مؤقّت</button></div>');
 $('info').onclick=()=>sheet('عن إذاعة التلاوات','<p>استمع إلى البثّ المباشر والتلاوات والدروس المسجّلة. البثّ من جهات الإذاعة الأصلية وMP3 Quran وQurango، والتسجيلات التعليمية من إسلام هاوس.</p><p>يتطلّب تشغيل الصوت اتصالًا بالإنترنت. تُحفظ المفضّلة وقائمة الاستماع الأخيرة على هذا الجهاز فقط.</p>');
 $('nav').onclick=e=>{const b=e.target.closest('[data-page]');if(b)go(b.dataset.page)};
 content.onclick=e=>{const f=e.target.closest('button');if(!f)return;
  if(f.id==='resume'){const k=last?.key||recent[0];if(k){if(current?.key===k&&wanted){showPlayer();return}const at=last?.at||0;playKey(k,[k],at);showPlayer()}return}
+ if(f.id==='installBtn'){installApp();return}
  if(f.id==='feature'){playKey(stationKey(210001),data.stations.filter(s=>s.featured).map(s=>stationKey(s.id)));showPlayer();return}
  if(f.dataset.topic){lessonTopic=f.dataset.topic;content.querySelectorAll('[data-topic]').forEach(b=>b.setAttribute('aria-pressed',b===f));results();return}
  if(f.dataset.library){libraryMode=f.dataset.library;profile=null;query='';draw();main.scrollTop=0;return}
@@ -145,4 +146,47 @@ content.onclick=e=>{const f=e.target.closest('button');if(!f)return;
 window.appBack=()=>{if(!$('shade').hidden){closeSheet();return true}if(!$('player').hidden){hidePlayer();return true}if(profile){go('library');return true}if(page!=='radio'){go('radio');return true}return false};
 window.addEventListener('keydown',e=>{if(e.key==='Escape')window.appBack()});
 if('mediaSession' in navigator)for(const [k,f] of Object.entries({play:()=>!wanted&&toggle(),pause,previoustrack:()=>step(-1),nexttrack:()=>step(1)}))try{navigator.mediaSession.setActionHandler(k,f)}catch(_){}
+
+/* ---- «تثبيت التطبيق» (PWA install, same instructions as «اغتراب») ---- */
+const INSTALL_URL='https://eghtirab.github.io/tilawat-radio/';
+const INSTALL_CHROME_INTENT='intent://eghtirab.github.io/tilawat-radio/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Feghtirab.github.io%2Ftilawat-radio%2F;end';
+let installPromptEvent=null,installPromptDismissed=false,appInstalled=false;
+function installEnvironment(){const ua=navigator.userAgent||'';
+ const ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const android=/Android/i.test(ua);
+ return {inApp:/Instagram|FBAN|FBAV|;\s*wv\b/i.test(ua),ios,android,desktop:!ios&&!android};}
+function isStandalone(){try{return appInstalled||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true}catch(_){return appInstalled}}
+function refreshInstallBtn(){const b=$('installBtn');if(b)b.hidden=isStandalone();}
+const installSteps=steps=>`<ol class="install-steps">${steps.map(x=>`<li>${x}</li>`).join('')}</ol>`;
+const installRoute=chips=>`<div class="install-route" aria-hidden="true">${chips.map((c,i)=>(i?'<span class="arr">←</span>':'')+`<span class="chip${c==='•••'?' dots':''}">${c}</span>`).join('')}</div>`;
+const installCopyBlock=primary=>`<div class="install-actions"><button type="button" class="install-action${primary?' gold-action':''}" data-install-copy>انسخ الرابط</button></div><input class="install-url" type="text" readonly value="${INSTALL_URL}" aria-label="رابط موقع إذاعة التلاوات"><p class="install-status" aria-live="polite"></p>`;
+const installCloseAction=hint=>`<div class="install-actions"><button type="button" class="install-action" data-install-close="${hint?esc(hint):''}">${hint?'فهمت — أغلق وأكمل بنفسي':'حسنًا'}</button></div>`;
+function copyInstallLink(btn){const status=document.querySelector('.install-status'),input=document.querySelector('.install-url');
+ const done=()=>{btn.textContent='تم نسخ الرابط ✓';if(status)status.textContent='تم النسخ — الصقه في المتصفح لمتابعة التثبيت.'};
+ const fail=()=>{if(status)status.textContent='تعذّر النسخ تلقائيًا — حدّد الرابط وانسخه يدويًا.';if(input){input.focus();input.select()}};
+ const fallback=()=>{const ta=document.createElement('textarea');ta.value=INSTALL_URL;ta.readOnly=true;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,ta.value.length);let copied=false;try{copied=document.execCommand('copy')}catch(_){}document.body.removeChild(ta);if(copied)done();else fail()};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(INSTALL_URL).then(done,fallback);else fallback();}
+function openInstallSheet(){const env=installEnvironment();let title,html;
+ if(env.inApp&&env.android){title='افتح إذاعة التلاوات في المتصفح أولاً';
+  html=`<p>لا يمكن تثبيت التطبيق من داخل إنستغرام أو فيسبوك. افتح الموقع في Chrome أولاً، ثم ثبّته من هناك.</p><div class="install-actions"><a class="install-action gold-action" href="${INSTALL_CHROME_INTENT}">افتح في المتصفح</a></div>${installCopyBlock(false)}<h4>أو افتحه يدويًا:</h4>${installSteps(['اضغط قائمة ⋯ في إنستغرام أو فيسبوك.','اختر «فتح في المتصفح» (Open in browser).','بعد فتح الموقع في Chrome، اضغط «تثبيت التطبيق» أو قائمة ⋮ ثم «تثبيت التطبيق».'])}`;}
+ else if(env.inApp&&env.ios){title='افتح إذاعة التلاوات في Safari أولاً';
+  html=`<p>لا يمكن تثبيت التطبيق من داخل إنستغرام أو فيسبوك. انسخ الرابط والصقه في Safari، ثم أضفه إلى الشاشة الرئيسية.</p>${installCopyBlock(true)}${installRoute(['•••','مشاركة','إضافة إلى الشاشة الرئيسية','إضافة'])}${installSteps(['اضغط «انسخ الرابط».','افتح Safari والصق الرابط في شريط العنوان، وانتظر حتى يفتح موقع «إذاعة التلاوات» كاملًا.','اضغط النقاط الثلاث ••• بجانب شريط العنوان أسفل الشاشة، ثم اختر «مشاركة». وإن ظهر زر المشاركة ⬆ مباشرة فاضغطه.','مرّر للأسفل واختر «إضافة إلى الشاشة الرئيسية»، ثم اضغط «إضافة».'])}`;}
+ else if(env.inApp){title='افتح إذاعة التلاوات في المتصفح أولاً';
+  html=`<p>لا يمكن تثبيت التطبيق من داخل هذا التطبيق. انسخ الرابط وافتحه في متصفح الجهاز، ثم ثبّته من هناك.</p>${installCopyBlock(true)}${installSteps(['اضغط «انسخ الرابط».','الصقه في متصفح الجهاز وافتح الموقع.','اضغط «تثبيت التطبيق» أو اختر التثبيت من قائمة المتصفح.'])}`;}
+ else if(env.ios){title='إضافة إذاعة التلاوات إلى الشاشة الرئيسية';
+  html=`<p>آبل لا تسمح لأي موقع بالتثبيت التلقائي على iPhone، فالإضافة تتم من Safari نفسه — وإغلاق هذه الورقة لا يثبّت شيئًا، بل يتركك تكمل الخطوات:</p>${installRoute(['•••','مشاركة','إضافة إلى الشاشة الرئيسية','إضافة'])}${installSteps(['تأكد أن موقع «إذاعة التلاوات» مفتوح كاملًا في Safari، لا شاشة البحث.','اضغط النقاط الثلاث ••• بجانب شريط العنوان أسفل الشاشة، ثم اختر «مشاركة». وإن ظهر زر المشاركة ⬆ مباشرة — كما في الإصدارات الأقدم — فاضغطه.','مرّر للأسفل واختر «إضافة إلى الشاشة الرئيسية». وإن لم تجدها، مرّر إلى آخر القائمة واضغط «تحرير الإجراءات» ثم فعّلها.','اترك خيار «فتح كتطبيق ويب» مفعّلًا إن ظهر، ثم اضغط «إضافة».'])}${installCloseAction('الآن: ••• بجانب شريط العنوان ← مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة')}`;}
+ else{title='تثبيت تطبيق إذاعة التلاوات';
+  html=`<p>${installPromptDismissed?'يمكنك إكمال التثبيت من قائمة المتصفح:':'إذا لم تظهر نافذة التثبيت الآن، يمكنك تثبيته من قائمة المتصفح:'}</p>${installSteps(['اضغط قائمة ⋮ في المتصفح، أو أيقونة التثبيت في شريط العنوان إن ظهرت.','اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».','أكّد التثبيت، وسيظهر «إذاعة التلاوات» على جهازك كتطبيق.'])}${installCloseAction('')}`;}
+ sheet(title,html);}
+function installApp(){const p=installPromptEvent;
+ if(p){installPromptEvent=null;
+  try{const r=p.prompt();if(r&&r.catch)r.catch(()=>{installPromptDismissed=true});
+   if(p.userChoice&&p.userChoice.then)p.userChoice.then(choice=>{if(choice&&choice.outcome==='accepted'){appInstalled=true;refreshInstallBtn()}else installPromptDismissed=true},()=>{installPromptDismissed=true});
+  }catch(_){installPromptDismissed=true;openInstallSheet()}
+  return;}
+ openInstallSheet();}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPromptEvent=e;refreshInstallBtn()});
+window.addEventListener('appinstalled',()=>{installPromptEvent=null;appInstalled=true;refreshInstallBtn()});
+try{const sq=window.matchMedia('(display-mode: standalone)');if(sq.addEventListener)sq.addEventListener('change',refreshInstallBtn);else if(sq.addListener)sq.addListener(refreshInstallBtn)}catch(_){}
+if('serviceWorker' in navigator)window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
 nav();draw();
